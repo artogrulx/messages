@@ -1,0 +1,34 @@
+# Publishes the chat page here on GitHub Pages. The page itself comes from the chat's server.
+name: publish website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Fetch the page from the server
+        run: |
+          mkdir site
+          curl --fail --silent --show-error --retry 5 --retry-delay 20 --retry-all-errors --max-time 120 \
+            https://messaging-app-cby7.onrender.com/chat.html -o site/index.html
+          grep -q 'const APP_VERSION = ' site/index.html  # never publish an error page by mistake
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
